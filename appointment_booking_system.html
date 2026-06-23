@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediBook – Appointment Booking System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --teal:    #0ea5e9;
+    --violet:  #7c3aed;
+    --rose:    #f43f5e;
+    --amber:   #f59e0b;
+    --green:   #10b981;
+    --navy:    #0f172a;
+    --slate:   #64748b;
+    --light:   #f0f9ff;
+    --white:   #ffffff;
+    --grad1: linear-gradient(135deg, #0ea5e9 0%, #7c3aed 100%);
+    --grad2: linear-gradient(135deg, #f43f5e 0%, #f59e0b 100%);
+    --grad3: linear-gradient(135deg, #10b981 0%, #0ea5e9 100%);
+    --shadow: 0 10px 40px rgba(0,0,0,0.12);
+    --radius: 18px;
+  }
+
+  html, body { height: 100%; font-family: 'Inter', sans-serif; background: #e8f4fd; }
+
+  /* ── APP SHELL ── */
+  #app { min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── PAGES ── */
+  .page { display: none; min-height: 100vh; flex-direction: column; animation: fadeIn .4s ease; }
+  .page.active { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    background: var(--grad1);
+    color: #fff;
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 16px rgba(14,165,233,.3);
+  }
+  .topbar .logo { font-family: 'Nunito', sans-serif; font-size: 1.5rem; font-weight: 900; letter-spacing: -0.5px; }
+  .topbar .logo span { color: #fde68a; }
+  .topbar .user-chip {
+    background: rgba(255,255,255,.2);
+    border-radius: 40px;
+    padding: 6px 14px;
+    font-size: .85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .topbar .user-chip .dot { width: 8px; height: 8px; background: #4ade80; border-radius: 50%; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    background: #dbeafe;
+    height: 6px;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--grad1);
+    transition: width .4s ease;
+    border-radius: 0 4px 4px 0;
+  }
+  .step-labels {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 28px 0;
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--slate);
+    text-transform: uppercase;
+    letter-spacing: .6px;
+  }
+  .step-labels span.done { color: var(--teal); }
+  .step-labels span.current { color: var(--violet); }
+
+  /* ── CONTENT ── */
+  .content { flex: 1; padding: 28px 24px 100px; max-width: 720px; margin: 0 auto; width: 100%; }
+
+  /* ── CARDS ── */
+  .card {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 28px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .card-header {
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-header .badge {
+    background: var(--grad1);
+    color: #fff;
+    border-radius: 50%;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .85rem;
+    flex-shrink: 0;
+  }
+
+  /* ── FORM ── */
+  .field { margin-bottom: 18px; }
+  label { display: block; font-size: .82rem; font-weight: 600; color: var(--slate); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  input, select, textarea {
+    width: 100%; padding: 12px 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: .95rem;
+    font-family: 'Inter', sans-serif;
+    color: var(--navy);
+    transition: border-color .2s, box-shadow .2s;
+    background: #f8fafc;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 4px rgba(14,165,233,.12);
+    background: #fff;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 26px;
+    border-radius: 12px;
+    border: none;
+    font-size: .95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s;
+    font-family: 'Nunito', sans-serif;
+    letter-spacing: .3px;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.14); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary { background: var(--grad1); color: #fff; }
+  .btn-secondary { background: #f1f5f9; color: var(--slate); }
+  .btn-danger { background: var(--rose); color: #fff; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-lg { padding: 16px 36px; font-size: 1.05rem; border-radius: 14px; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: #fff;
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 -4px 20px rgba(0,0,0,.08);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* ─────────────────── LOGIN PAGE ─────────────────── */
+  #page-login {
+    background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .login-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: .35;
+    pointer-events: none;
+  }
+  .blob1 { width: 380px; height: 380px; background: #7c3aed; top: -100px; right: -80px; }
+  .blob2 { width: 300px; height: 300px; background: #0ea5e9; bottom: -60px; left: -60px; }
+  .blob3 { width: 200px; height: 200px; background: #f43f5e; top: 40%; left: 30%; }
+
+  .login-box {
+    background: rgba(255,255,255,.07);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 24px;
+    padding: 44px 40px;
+    width: 100%;
+    max-width: 420px;
+    z-index: 1;
+    box-shadow: 0 24px 60px rgba(0,0,0,.4);
+  }
+  .login-logo {
+    font-family: 'Nunito', sans-serif;
+    font-size: 2.2rem;
+    font-weight: 900;
+    color: #fff;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .login-logo span { color: #fde68a; }
+  .login-sub { text-align: center; color: rgba(255,255,255,.55); font-size: .88rem; margin-bottom: 32px; }
+  .login-box label { color: rgba(255,255,255,.65); }
+  .login-box input {
+    background: rgba(255,255,255,.1);
+    border-color: rgba(255,255,255,.2);
+    color: #fff;
+  }
+  .login-box input::placeholder { color: rgba(255,255,255,.3); }
+  .login-box input:focus { border-color: #7c3aed; background: rgba(255,255,255,.12); }
+  .login-btn {
+    background: var(--grad1);
+    color: #fff;
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 14px;
+    font-size: 1rem;
+    font-weight: 800;
+    font-family: 'Nunito', sans-serif;
+    cursor: pointer;
+    margin-top: 24px;
+    transition: transform .15s, box-shadow .15s;
+    letter-spacing: .3px;
+  }
+  .login-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(124,58,237,.5); }
+  .login-footer { text-align: center; margin-top: 20px; color: rgba(255,255,255,.4); font-size: .8rem; }
+  .login-footer a { color: #a5b4fc; text-decoration: none; font-weight: 600; }
+  .err-msg { color: #fca5a5; font-size: .82rem; margin-top: 6px; display: none; }
+
+  /* ── SPECIALTY GRID ── */
+  .specialty-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .spec-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    background: #f8fafc;
+  }
+  .spec-card:hover { border-color: var(--teal); background: #f0f9ff; transform: translateY(-2px); }
+  .spec-card.selected { border-color: var(--violet); background: #f5f3ff; box-shadow: 0 0 0 4px rgba(124,58,237,.1); }
+  .spec-card .icon { font-size: 1.8rem; margin-bottom: 6px; }
+  .spec-card .name { font-size: .78rem; font-weight: 700; color: var(--navy); }
+  .spec-card .count { font-size: .7rem; color: var(--slate); margin-top: 2px; }
+
+  /* ── DOCTOR CARDS ── */
+  .doc-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    gap: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    background: #f8fafc;
+    margin-bottom: 12px;
+  }
+  .doc-card:hover { border-color: var(--teal); background: #f0f9ff; }
+  .doc-card.selected { border-color: var(--violet); background: #f5f3ff; }
+  .doc-avatar {
+    width: 58px; height: 58px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    flex-shrink: 0;
+    font-weight: 900;
+    color: #fff;
+  }
+  .doc-info { flex: 1; }
+  .doc-name { font-weight: 700; color: var(--navy); font-size: .95rem; }
+  .doc-spec { font-size: .78rem; color: var(--slate); margin-top: 1px; }
+  .doc-meta { display: flex; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  .tag {
+    background: #dbeafe;
+    color: #1d4ed8;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-size: .72rem;
+    font-weight: 700;
+  }
+  .tag.green { background: #d1fae5; color: #065f46; }
+  .tag.rose { background: #ffe4e6; color: #9f1239; }
+  .tag.amber { background: #fef3c7; color: #92400e; }
+
+  /* ── TIME SLOTS ── */
+  .slot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .slot {
+    border: 2px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 6px;
+    text-align: center;
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+    background: #f8fafc;
+    color: var(--navy);
+  }
+  .slot:hover { border-color: var(--teal); background: #f0f9ff; }
+  .slot.selected { background: var(--grad1); color: #fff; border-color: transparent; }
+  .slot.booked { background: #f1f5f9; color: #cbd5e1; cursor: not-allowed; text-decoration: line-through; border-color: #f1f5f9; }
+
+  /* ── SUMMARY ── */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-label { font-size: .82rem; color: var(--slate); font-weight: 600; }
+  .summary-value { font-size: .9rem; font-weight: 700; color: var(--navy); text-align: right; max-width: 60%; }
+
+  /* ── CONFIRM PAGE ── */
+  .success-hero {
+    text-align: center;
+    padding: 32px 0 20px;
+  }
+  .success-ring {
+    width: 90px; height: 90px;
+    background: var(--grad3);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem;
+    margin: 0 auto 18px;
+    box-shadow: 0 8px 30px rgba(16,185,129,.35);
+    animation: pop .5s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .success-title { font-family: 'Nunito', sans-serif; font-size: 1.7rem; font-weight: 900; color: var(--navy); }
+  .success-sub { color: var(--slate); margin-top: 6px; font-size: .9rem; }
+
+  .booking-id {
+    background: var(--grad1);
+    color: #fff;
+    border-radius: 14px;
+    padding: 18px 24px;
+    text-align: center;
+    margin: 20px 0;
+  }
+  .booking-id .label { font-size: .75rem; text-transform: uppercase; letter-spacing: 1px; opacity: .8; }
+  .booking-id .code { font-size: 1.6rem; font-weight: 900; font-family: 'Nunito', sans-serif; letter-spacing: 2px; margin-top: 4px; }
+
+  .action-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .action-row .btn { flex: 1; min-width: 130px; }
+
+  /* ── MINI CALENDAR ── */
+  .calendar { width: 100%; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .cal-month { font-weight: 800; color: var(--navy); font-family: 'Nunito', sans-serif; font-size: 1rem; }
+  .cal-nav { background: #f1f5f9; border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: background .2s; }
+  .cal-nav:hover { background: #dbeafe; }
+  .cal-days-head { display: grid; grid-template-columns: repeat(7,1fr); text-align: center; font-size: .72rem; font-weight: 700; color: var(--slate); margin-bottom: 8px; text-transform: uppercase; }
+  .cal-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; }
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    color: var(--navy);
+  }
+  .cal-day:hover:not(.empty):not(.past) { background: #dbeafe; }
+  .cal-day.empty { cursor: default; }
+  .cal-day.past { color: #cbd5e1; cursor: default; }
+  .cal-day.selected { background: var(--grad1); color: #fff; font-weight: 800; }
+  .cal-day.today { border: 2px solid var(--teal); }
+  .cal-day.has-slots { position: relative; }
+  .cal-day.has-slots::after { content: ''; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; background: var(--green); border-radius: 50%; }
+
+  /* ── NOTIF BANNER ── */
+  .notif {
+    display: flex; align-items: center; gap: 12px;
+    background: #f0fdf4;
+    border: 1.5px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    font-size: .85rem;
+    color: #065f46;
+    font-weight: 500;
+  }
+  .notif .icon { font-size: 1.2rem; }
+
+  /* ── RESPONSIVE ── */
+  @media(max-width:520px) {
+    .specialty-grid { grid-template-columns: repeat(2,1fr); }
+    .slot-grid { grid-template-columns: repeat(3,1fr); }
+    .row2 { grid-template-columns: 1fr; }
+    .login-box { padding: 32px 24px; margin: 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ════════════════ PAGE 0: LOGIN ════════════════ -->
+  <div class="page active" id="page-login">
+    <div class="login-blob blob1"></div>
+    <div class="login-blob blob2"></div>
+    <div class="login-blob blob3"></div>
+    <div class="login-box">
+      <div class="login-logo">Medi<span>Book</span></div>
+      <p class="login-sub">Smart appointment booking — anytime, anywhere</p>
+      <div class="field">
+        <label>Email Address</label>
+        <input type="email" id="login-email" placeholder="you@example.com"/>
+        <p class="err-msg" id="email-err">Please enter a valid email.</p>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <input type="password" id="login-pwd" placeholder="••••••••"/>
+        <p class="err-msg" id="pwd-err">Password must be at least 6 characters.</p>
+      </div>
+      <button class="login-btn" onclick="doLogin()">Sign In →</button>
+      <div class="login-footer">Don't have an account? <a href="#">Create one free</a></div>
+    </div>
+  </div>
+
+  <!-- ════════════════ PAGE 1: CHOOSE SPECIALTY ════════════════ -->
+  <div class="page" id="page-1">
+    <div class="topbar">
+      <div class="logo">Medi<span>Book</span></div>
+      <div class="user-chip"><div class="dot"></div><span id="user-name">User</span></div>
+    </div>
+    <div class="step-labels">
+      <span class="current">Specialty</span><span>Doctor</span><span>Date & Time</span><span>Details</span><span>Confirm</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div>
+    <div class="content">
+      <div class="notif"><span class="icon">👋</span> Welcome! Let's book your appointment. Choose a specialty to get started.</div>
+      <div class="card">
+        <div class="card-header"><div class="badge">1</div> Choose a Specialty</div>
+        <div class="specialty-grid" id="spec-grid">
+          <!-- generated by JS -->
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav" style="max-width:720px;left:50%;transform:translateX(-50%);">
+      <button class="btn btn-secondary" onclick="goLogin()">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(2)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ════════════════ PAGE 2: CHOOSE DOCTOR ════════════════ -->
+  <div class="page" id="page-2">
+    <div class="topbar">
+      <div class="logo">Medi<span>Book</span></div>
+      <div class="user-chip"><div class="dot"></div><span id="user-name2">User</span></div>
+    </div>
+    <div class="step-labels">
+      <span class="done">✓ Specialty</span><span class="current">Doctor</span><span>Date & Time</span><span>Details</span><span>Confirm</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:40%"></div></div>
+    <div class="content">
+      <div class="card">
+        <div class="card-header"><div class="badge">2</div> Select a Doctor</div>
+        <div id="doctor-list"><!-- generated by JS --></div>
+      </div>
+    </div>
+    <div class="bottom-nav" style="max-width:720px;left:50%;transform:translateX(-50%);">
+      <button class="btn btn-secondary" onclick="goTo(1)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(3)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ════════════════ PAGE 3: DATE & TIME ════════════════ -->
+  <div class="page" id="page-3">
+    <div class="topbar">
+      <div class="logo">Medi<span>Book</span></div>
+      <div class="user-chip"><div class="dot"></div><span id="user-name3">User</span></div>
+    </div>
+    <div class="step-labels">
+      <span class="done">✓ Specialty</span><span class="done">✓ Doctor</span><span class="current">Date & Time</span><span>Details</span><span>Confirm</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+    <div class="content">
+      <div class="card">
+        <div class="card-header"><div class="badge">3</div> Pick a Date</div>
+        <div class="calendar">
+          <div class="cal-header">
+            <button class="cal-nav" onclick="prevMonth()">‹</button>
+            <div class="cal-month" id="cal-month-label"></div>
+            <button class="cal-nav" onclick="nextMonth()">›</button>
+          </div>
+          <div class="cal-days-head">
+            <div>Su</div><div>Mo</div><div>Tu</div><div>We</div><div>Th</div><div>Fr</div><div>Sa</div>
+          </div>
+          <div class="cal-days" id="cal-days"></div>
+        </div>
+      </div>
+      <div class="card" id="slot-card">
+        <div class="card-header"><div class="badge" style="background:var(--grad2)">⏰</div> Available Time Slots</div>
+        <p id="slot-prompt" style="color:var(--slate);font-size:.88rem;">Select a date above to see available slots.</p>
+        <div class="slot-grid" id="slot-grid" style="display:none"></div>
+      </div>
+    </div>
+    <div class="bottom-nav" style="max-width:720px;left:50%;transform:translateX(-50%);">
+      <button class="btn btn-secondary" onclick="goTo(2)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(4)">Next →</button>
+    </div>
+  </div>
+
+  <!-- ════════════════ PAGE 4: PATIENT DETAILS ════════════════ -->
+  <div class="page" id="page-4">
+    <div class="topbar">
+      <div class="logo">Medi<span>Book</span></div>
+      <div class="user-chip"><div class="dot"></div><span id="user-name4">User</span></div>
+    </div>
+    <div class="step-labels">
+      <span class="done">✓ Specialty</span><span class="done">✓ Doctor</span><span class="done">✓ Date</span><span class="current">Details</span><span>Confirm</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:80%"></div></div>
+    <div class="content">
+      <div class="card">
+        <div class="card-header"><div class="badge" style="background:var(--grad2)">4</div> Patient Information</div>
+        <div class="row2">
+          <div class="field"><label>First Name</label><input type="text" id="p-fname" placeholder="Arjun"/></div>
+          <div class="field"><label>Last Name</label><input type="text" id="p-lname" placeholder="Sharma"/></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Date of Birth</label><input type="date" id="p-dob"/></div>
+          <div class="field"><label>Gender</label>
+            <select id="p-gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Phone Number</label><input type="tel" id="p-phone" placeholder="+91 98765 43210"/></div>
+          <div class="field"><label>Blood Group</label>
+            <select id="p-blood"><option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+          </div>
+        </div>
+        <div class="field"><label>Reason for Visit</label><textarea id="p-reason" placeholder="Briefly describe your symptoms or reason for the appointment…"></textarea></div>
+        <div class="field"><label>Insurance ID (optional)</label><input type="text" id="p-ins" placeholder="INS-XXXXXXXX"/></div>
+      </div>
+    </div>
+    <div class="bottom-nav" style="max-width:720px;left:50%;transform:translateX(-50%);">
+      <button class="btn btn-secondary" onclick="goTo(3)">← Back</button>
+      <button class="btn btn-primary" onclick="goTo(5)">Review & Confirm →</button>
+    </div>
+  </div>
+
+  <!-- ════════════════ PAGE 5: CONFIRMATION ════════════════ -->
+  <div class="page" id="page-5">
+    <div class="topbar">
+      <div class="logo">Medi<span>Book</span></div>
+      <div class="user-chip"><div class="dot"></div><span id="user-name5">User</span></div>
+    </div>
+    <div class="step-labels">
+      <span class="done">✓ Specialty</span><span class="done">✓ Doctor</span><span class="done">✓ Date</span><span class="done">✓ Details</span><span class="current">Confirm</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+    <div class="content">
+      <div class="card">
+        <div class="success-hero">
+          <div class="success-ring">🎉</div>
+          <div class="success-title">Appointment Booked!</div>
+          <div class="success-sub">Your appointment has been confirmed. We'll send a reminder 24 hours before.</div>
+        </div>
+        <div class="booking-id">
+          <div class="label">Booking Reference</div>
+          <div class="code" id="booking-code">MB-000000</div>
+        </div>
+        <div id="confirm-summary"><!-- filled by JS --></div>
+      </div>
+      <div class="card">
+        <div class="card-header" style="margin-bottom:14px;">What's next?</div>
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="downloadSlip()">⬇ Download Slip</button>
+          <button class="btn btn-secondary" onclick="shareAppt()">📤 Share</button>
+          <button class="btn btn-success" onclick="bookAnother()">＋ New Booking</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#app -->
+
+<script>
+/* ── STATE ── */
+const state = {
+  email: '',
+  selectedSpec: null,
+  selectedDoc: null,
+  selectedDate: null,
+  selectedSlot: null,
+  calYear: new Date().getFullYear(),
+  calMonth: new Date().getMonth(),
+};
+
+/* ── DATA ── */
+const SPECIALTIES = [
+  { id:'cardio',  icon:'❤️',  name:'Cardiology',     count:'12 doctors' },
+  { id:'ortho',   icon:'🦴',  name:'Orthopedics',    count:'9 doctors'  },
+  { id:'derm',    icon:'🌿',  name:'Dermatology',    count:'7 doctors'  },
+  { id:'neuro',   icon:'🧠',  name:'Neurology',      count:'8 doctors'  },
+  { id:'pedia',   icon:'👶',  name:'Pediatrics',     count:'11 doctors' },
+  { id:'gyne',    icon:'🌸',  name:'Gynecology',     count:'6 doctors'  },
+  { id:'ent',     icon:'👂',  name:'ENT',            count:'5 doctors'  },
+  { id:'opth',    icon:'👁️',  name:'Ophthalmology',  count:'4 doctors'  },
+  { id:'dental',  icon:'🦷',  name:'Dental',         count:'10 doctors' },
+];
+
+const DOCTORS = [
+  { id:1, name:'Dr. Priya Sharma',   spec:'Cardiologist',    exp:'14 yrs', rating:'4.9', fee:'₹600', color:'linear-gradient(135deg,#f43f5e,#f59e0b)', initials:'PS', available:'Today' },
+  { id:2, name:'Dr. Rohan Mehta',    spec:'Senior Cardiologist', exp:'20 yrs', rating:'4.8', fee:'₹800', color:'linear-gradient(135deg,#0ea5e9,#7c3aed)', initials:'RM', available:'Tomorrow' },
+  { id:3, name:'Dr. Kavitha Nair',   spec:'Interventional Cardiologist', exp:'11 yrs', rating:'4.7', fee:'₹550', color:'linear-gradient(135deg,#10b981,#0ea5e9)', initials:'KN', available:'Today' },
+];
+
+const SLOTS = ['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','02:00 PM','02:30 PM','03:00 PM','03:30 PM','04:00 PM','04:30 PM'];
+const BOOKED = ['10:00 AM','11:00 AM','03:00 PM'];
+
+/* ── HELPERS ── */
+function $(id){ return document.getElementById(id); }
+function setActive(pageId){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  window.scrollTo(0,0);
+}
+function syncNames(name){
+  ['user-name','user-name2','user-name3','user-name4','user-name5'].forEach(id=>{ const el=$(id); if(el) el.textContent=name; });
+}
+function randId(){ return 'MB-'+Math.random().toString(36).slice(2,8).toUpperCase(); }
+
+/* ── LOGIN ── */
+function doLogin(){
+  const email=$('login-email').value.trim();
+  const pwd=$('login-pwd').value;
+  let ok=true;
+  $('email-err').style.display='none';
+  $('pwd-err').style.display='none';
+  if(!email||!email.includes('@')){ $('email-err').style.display='block'; ok=false; }
+  if(pwd.length<6){ $('pwd-err').style.display='block'; ok=false; }
+  if(!ok) return;
+  state.email=email;
+  const name=email.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  syncNames(name);
+  buildSpecGrid();
+  setActive('page-1');
+}
+function goLogin(){ setActive('page-login'); }
+
+/* ── SPECIALTY ── */
+function buildSpecGrid(){
+  const g=$('spec-grid');
+  g.innerHTML=SPECIALTIES.map(s=>`
+    <div class="spec-card ${state.selectedSpec===s.id?'selected':''}" onclick="selectSpec('${s.id}',this)">
+      <div class="icon">${s.icon}</div>
+      <div class="name">${s.name}</div>
+      <div class="count">${s.count}</div>
+    </div>`).join('');
+}
+function selectSpec(id, el){
+  state.selectedSpec=id;
+  document.querySelectorAll('.spec-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+/* ── DOCTORS ── */
+function buildDoctorList(){
+  $('doctor-list').innerHTML=DOCTORS.map(d=>`
+    <div class="doc-card ${state.selectedDoc===d.id?'selected':''}" onclick="selectDoc(${d.id},this)">
+      <div class="doc-avatar" style="background:${d.color}">${d.initials}</div>
+      <div class="doc-info">
+        <div class="doc-name">${d.name}</div>
+        <div class="doc-spec">${d.spec}</div>
+        <div class="doc-meta">
+          <span class="tag">⭐ ${d.rating}</span>
+          <span class="tag green">${d.exp} exp</span>
+          <span class="tag amber">${d.fee}</span>
+          <span class="tag rose">🟢 ${d.available}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+function selectDoc(id, el){
+  state.selectedDoc=id;
+  document.querySelectorAll('.doc-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+/* ── CALENDAR ── */
+function renderCalendar(){
+  const now=new Date();
+  const y=state.calYear, m=state.calMonth;
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  $('cal-month-label').textContent=months[m]+' '+y;
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  let html='';
+  for(let i=0;i<first;i++) html+='<div class="cal-day empty"></div>';
+  for(let d=1;d<=days;d++){
+    const date=new Date(y,m,d);
+    const isPast=date<new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const isToday=date.toDateString()===now.toDateString();
+    const isSel=state.selectedDate&&state.selectedDate===`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const hasSlots=!isPast&&date.getDay()!==0&&date.getDay()!==6;
+    let cls='cal-day';
+    if(isPast) cls+=' past';
+    if(isToday) cls+=' today';
+    if(isSel) cls+=' selected';
+    if(hasSlots&&!isPast) cls+=' has-slots';
+    html+=`<div class="${cls}" onclick="${isPast?'':`pickDate(${y},${m},${d})`}">${d}</div>`;
+  }
+  $('cal-days').innerHTML=html;
+}
+function prevMonth(){ if(state.calMonth===0){state.calMonth=11;state.calYear--;}else state.calMonth--; renderCalendar(); }
+function nextMonth(){ if(state.calMonth===11){state.calMonth=0;state.calYear++;}else state.calMonth++; renderCalendar(); }
+function pickDate(y,m,d){
+  state.selectedDate=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  state.selectedSlot=null;
+  renderCalendar();
+  buildSlots();
+}
+function buildSlots(){
+  const g=$('slot-grid'), p=$('slot-prompt');
+  if(!state.selectedDate){ p.style.display=''; g.style.display='none'; return; }
+  p.style.display='none'; g.style.display='grid';
+  g.innerHTML=SLOTS.map(s=>{
+    const isBooked=BOOKED.includes(s);
+    const isSel=state.selectedSlot===s;
+    return `<div class="slot ${isBooked?'booked':''} ${isSel?'selected':''}" onclick="${isBooked?'':`pickSlot('${s}')`}">${s}</div>`;
+  }).join('');
+}
+function pickSlot(s){ state.selectedSlot=s; buildSlots(); }
+
+/* ── NAVIGATION ── */
+function goTo(n){
+  if(n===2) buildDoctorList();
+  if(n===3){ renderCalendar(); buildSlots(); }
+  if(n===5) buildConfirm();
+  setActive('page-'+n);
+}
+
+/* ── CONFIRM ── */
+function buildConfirm(){
+  const doc=DOCTORS.find(d=>d.id===state.selectedDoc)||DOCTORS[0];
+  const spec=SPECIALTIES.find(s=>s.id===state.selectedSpec)||SPECIALTIES[0];
+  const fname=$('p-fname').value||'Patient';
+  const lname=$('p-lname').value||'';
+  const date=state.selectedDate||'—';
+  const slot=state.selectedSlot||'—';
+  const code=randId();
+  $('booking-code').textContent=code;
+  const rows=[
+    ['Patient Name', `${fname} ${lname}`],
+    ['Specialty', spec.name],
+    ['Doctor', doc.name],
+    ['Date', date],
+    ['Time', slot],
+    ['Consultation Fee', doc.fee],
+    ['Mode', 'In-Clinic Visit'],
+  ];
+  $('confirm-summary').innerHTML=rows.map(([l,v])=>`
+    <div class="summary-row"><span class="summary-label">${l}</span><span class="summary-value">${v}</span></div>`).join('');
+}
+
+function downloadSlip(){ alert('Appointment slip PDF would download here in a live app!'); }
+function shareAppt(){ alert('Share options (WhatsApp, Email, SMS) would appear here!'); }
+function bookAnother(){
+  state.selectedSpec=null; state.selectedDoc=null; state.selectedDate=null; state.selectedSlot=null;
+  buildSpecGrid();
+  setActive('page-1');
+}
+
+/* ── INIT ── */
+renderCalendar();
+// Pre-select first specialty so demo flows nicely
+state.selectedSpec='cardio';
+state.selectedDoc=1;
+</script>
+</body>
+</html>
